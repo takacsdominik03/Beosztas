@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Munkaidő & Határidőnapló</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Munkaidő" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #1e293b;
+      --card-2: #162032;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --work: #10b981;
+      --weekend: #f59e0b;
+      --off: #4f46e5;
+      --hol: #06b6d4;
+      --req: #ec4899;
+      --sick-leave: #a855f7;
+      --sick-pay: #ef4444;
+      --holiday: #f43f5e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 17px; margin: 0; font-weight: 700; }
+    header .sub { font-size: 12px; color: var(--muted); }
+    main { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .hidden { display: none !important; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+      background: #334155;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 10px; }
+    .btn-primary { background: #2563eb; }
+    .btn-work { background: var(--work); color: #052e16; }
+    .btn-weekend { background: var(--weekend); color: #451a03; }
+    .btn-off { background: var(--off); color: #fff; }
+    .btn-hol { background: var(--hol); color: #083344; }
+    .btn-req { background: var(--req); color: #fff; }
+    .btn-sick-leave { background: var(--sick-leave); color: #fff; }
+    .btn-sick-pay { background: var(--sick-pay); color: #fff; }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--card-2);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .segmented button.active {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .t-work { background: var(--work); color: #052e16; }
+    .t-weekend { background: var(--weekend); color: #451a03; }
+    .t-off { background: var(--off); color: #fff; }
+    .t-hol { background: var(--hol); color: #083344; }
+    .t-req { background: var(--req); color: #fff; }
+    .t-sick_leave { background: var(--sick-leave); color: #fff; }
+    .t-sick_pay { background: var(--sick-pay); color: #fff; }
+
+    nav.bottom {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+    }
+    nav.bottom button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 2px;
+      cursor: pointer;
+    }
+    nav.bottom button .ico { font-size: 19px; }
+    nav.bottom button.active { color: #38bdf8; }
+
+    .matrix-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+    table.matrix { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 560px; }
+    table.matrix th, table.matrix td {
+      border: 1px solid var(--border);
+      padding: 7px 5px;
+      text-align: center;
+    }
+    table.matrix th { background: #0f172a; color: #e2e8f0; position: sticky; top: 0; }
+    table.matrix td.name-col, table.matrix th.name-col {
+      position: sticky; left: 0; background: #162032; text-align: left; font-weight: 700; min-width: 125px; z-index: 2;
+    }
+    table.matrix tr.me-row td.name-col { background: #1e3a5f; color: #7dd3fc; }
+    table.matrix td.cell-btn { cursor: pointer; font-weight: 700; }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .cal-head { text-align: center; font-size: 11px; color: var(--muted); font-weight: 700; padding: 4px 0; }
+    .cal-day {
+      aspect-ratio: 1 / 1.05;
+      border-radius: 10px;
+      padding: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .cal-day.empty { background: transparent; border: none; cursor: default; }
+    .cal-day .dot { width: 6px; height: 6px; border-radius: 99px; background: #fff; margin: 0 auto; }
+    .cal-day.is-holiday {
+      outline: 2px solid #fda4af;
+      box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    }
+    .holiday-tag {
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      text-transform: uppercase;
+      background: rgba(15, 23, 42, 0.85);
+      color: #ffe4e6;
+      border-radius: 4px;
+      padding: 1px 3px;
+      text-align: center;
+      line-height: 1.15;
+    }
+    .holiday-banner {
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(253, 164, 175, 0.6);
+      color: #ffe4e6;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(2, 6, 23, 0.78);
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .modal {
+      background: #0f172a;
+      border-top: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      width: 100%; max-width: 600px;
+      max-height: 92vh; overflow-y: auto;
+      padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+    }
+    .type-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+    .type-grid button.selected { outline: 3px solid #fff; outline-offset: -2px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-top: 10px; margin-bottom: 4px; font-weight: 600; }
+    input, textarea, select {
+      width: 100%;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 15px;
+      font-family: inherit;
+    }
+    .colleague-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip {
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
+    .info-box {
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      margin-top: 10px;
+    }
+    .progress { height: 10px; background: #0f172a; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .progress > div { height: 100%; background: var(--sick-leave); }
+    img.preview { width: 100%; border-radius: 12px; margin-top: 8px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Munkaidő & Határidőnapló</h1>
+      <div class="sub" id="header-sub">Takács Dominik • Fix 05:00–13:20</div>
+    </div>
+    <button class="btn btn-sm btn-primary" onclick="goToday()">Ma</button>
+  </header>
+
+  <main>
+    <section id="tab-schedule">
+      <div class="row" style="margin-bottom:10px;">
+        <button class="btn btn-sm" onclick="shiftWeek(-1)">← Előző hét</button>
+        <strong id="week-label" style="font-size:13px;"></strong>
+        <button class="btn btn-sm" onclick="shiftWeek(1)">Következő →</button>
+      </div>
+
+      <div class="segmented">
+        <button id="seg-daily" class="active" onclick="setScheduleView('daily')">Napi nézet</button>
+        <button id="seg-list" onclick="setScheduleView('list')">Lista</button>
+        <button id="seg-matrix" onclick="setScheduleView('matrix')">Mátrix</button>
+      </div>
+
+      <div id="schedule-content"></div>
+
+      <div class="card">
+        <div class="row">
+          <div>
+            <strong>Beosztás fotó (heti előnézet)</strong>
+            <div id="photo-meta" style="font-size:11px; color:var(--muted); margin-top:2px;"></div>
+          </div>
+          <label class="btn btn-sm btn-primary" style="margin:0; cursor:pointer;">
+            🔄 Fotó cseréje / feltöltése
+            <input id="photo-input" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+          </label>
+        </div>
+        <div id="photo-preview-area" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
+        <div id="photo-history-area" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-calendar" class="hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <button class="btn btn-sm" onclick="shiftMonth(-1)">←</button>
+          <strong id="cal-month-label"></strong>
+          <button class="btn btn-sm" onclick="shiftMonth(1)">→</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+    </section>
+
+    <section id="tab-summary" class="hidden">
+      <div class="row" style="margin-bottom:10px;">
+        <button class="btn btn-sm" onclick="shiftMonth(-1)">←</button>
+        <strong id="sum-month-label"></strong>
+        <button class="btn btn-sm" onclick="shiftMonth(1)">→</button>
+      </div>
+
+      <div class="card" id="sum-stats"></div>
+
+      <div class="card">
+        <strong>Bérpapír összehasonlító</strong>
+        <label>Bérpapíron szereplő óraszám (óra)</label>
+        <input type="number" step="0.1" id="payslip-hours" oninput="renderSummary()" placeholder="pl. 168" />
+        <label>Havi szervizdíj (Ft, változó)</label>
+        <input type="number" step="500" id="service-charge" oninput="saveSettingsFromSummary()" placeholder="pl. 45000" />
+        <div id="payslip-diff" style="margin-top:10px; font-weight:700; font-size:14px;"></div>
+      </div>
+
+      <div class="card">
+        <strong>Éves betegszabadság-számláló (15 munkanap)</strong>
+        <div id="sick-leave-counter" style="font-size:13px; margin-top:6px;"></div>
+        <div class="progress"><div id="sick-leave-bar" style="width:0%"></div></div>
+        <div class="info-box">
+          <strong>ℹ️ Melyiket válasszam?</strong><br>
+          • <b>Betegszabadság (70%):</b> Évente az első <b>15 munkanap</b> betegség esetén jár (a munkáltató fizeti).<br>
+          • <b>Táppénz (60% / 50%):</b> A 15 munkanap lejárta <b>után</b> indul (az állam/TB fizeti; kórházi ellátásnál 50%).
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>Kivel hány napot dolgoztam együtt?</strong>
+        <div id="colleague-summary" style="margin-top:8px; font-size:14px;"></div>
+      </div>
+
+      <div class="card">
+        <strong>REQ Off – Kért napok listája</strong>
+        <div id="req-list" style="margin-top:8px; font-size:13px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <strong>Alapértelmezett műszak & bér</strong>
+        <label>Kezdés</label>
+        <input type="time" id="set-start" />
+        <label>Végzés</label>
+        <input type="time" id="set-end" />
+        <label>Ebédszünet levonás (perc)</label>
+        <input type="number" id="set-break" />
+        <label>Órabér (Ft / óra, becsléshez)</label>
+        <input type="number" id="set-wage" />
+        <label>Táppénz mértéke (%)</label>
+        <select id="set-sickpay">
+          <option value="60">60% (alap táppénz)</option>
+          <option value="50">50% (kórházi / rövidebb jogviszony)</option>
+        </select>
+        <label>Ünnepnapi munka szorzó (pl. 2 = dupla)</label>
+        <input type="number" step="0.5" id="set-holmult" />
+        <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="saveSettings()">Beállítások mentése</button>
+      </div>
+      <div class="card">
+        <strong>Adatmentés / Exportálás</strong>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn btn-work" style="flex:1;" onclick="exportJSON()">JSON mentés</button>
+          <label class="btn btn-off" style="flex:1; margin:0; text-align:center; cursor:pointer;">
+            Visszatöltés
+            <input type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+          </label>
+        </div>
+        <button class="btn btn-hol" style="width:100%; margin-top:8px;" onclick="exportCSV()">Havi CSV export</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom">
+    <button id="nav-schedule" class="active" onclick="switchTab('schedule')"><span class="ico">📋</span>Beosztás</button>
+    <button id="nav-calendar" onclick="switchTab('calendar')"><span class="ico">📅</span>Naptár</button>
+    <button id="nav-summary" onclick="switchTab('summary')"><span class="ico">📊</span>Összesítő</button>
+    <button id="nav-settings" onclick="switchTab('settings')"><span class="ico">⚙️</span>Beállítás</button>
+  </nav>
+
+  <div id="edit-modal" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="row">
+        <strong id="modal-date-title" style="font-size:17px;"></strong>
+        <button class="btn btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modal-holiday-banner" class="holiday-banner hidden" style="margin-top:8px;"></div>
+
+      <div class="type-grid">
+        <button class="btn btn-work" id="mtype-work" onclick="setModalType('work')">Munkanap</button>
+        <button class="btn btn-off" id="mtype-off" onclick="setModalType('off')">Off</button>
+        <button class="btn btn-hol" id="mtype-hol" onclick="setModalType('hol')">HOL (100%)</button>
+        <button class="btn btn-req" id="mtype-req" onclick="setModalType('req')">REQ Off</button>
+        <button class="btn btn-sick-leave" id="mtype-sick_leave" onclick="setModalType('sick_leave')">Betegszabi (70%)</button>
+        <button class="btn btn-sick-pay" id="mtype-sick_pay" onclick="setModalType('sick_pay')">Táppénz (60/50%)</button>
+      </div>
+
+      <div class="info-box">
+        <b>Betegszabi (70%):</b> első 15 munkanap/év. &nbsp;|&nbsp; <b>Táppénz (60/50%):</b> 15 nap után (TB).
+      </div>
+
+      <div id="modal-req-fields" class="hidden">
+        <label>Kérés rögzítésének dátuma / ideje</label>
+        <input type="text" id="modal-req-at" />
+        <label>Megjegyzés a kéréshez (pl. Főnöknek szólva)</label>
+        <input type="text" id="modal-req-note" placeholder="pl. Üzenet elküldve" />
+      </div>
+
+      <div id="modal-work-fields">
+        <div class="row">
+          <div style="flex:1;">
+            <label>Kezdés</label>
+            <input type="time" id="modal-start" />
+          </div>
+          <div style="flex:1;">
+            <label>Végzés</label>
+            <input type="time" id="modal-end" />
+          </div>
+          <div style="flex:0.8;">
+            <label>Szünet (p)</label>
+            <input type="number" id="modal-break" />
+          </div>
+        </div>
+        <label>Akikkel együtt dolgozom</label>
+        <div class="colleague-chips" id="modal-colleagues"></div>
+      </div>
+
+      <label>Napi jegyzet / határidőnapló</label>
+      <textarea id="modal-note" rows="2" placeholder="pl. fogorvos, vizsga, bevásárlás..."></textarea>
+
+      <div class="row" style="margin-top:14px;">
+        <button class="btn btn-primary" style="flex:1;" onclick="saveModal()">Mentés</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const COLLEAGUES = ['Berecz Viktória', 'Czuczai Edina', 'Nathaniel O. Batula'];
+    const ALL_NAMES = ['Berecz Viktória', 'Takács Dominik', 'Czuczai Edina', 'Nathaniel O. Batula'];
+    const DAY_NAMES = ['Vasárnap', 'Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek', 'Szombat'];
+    const DAY_SHORT = ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'];
+
+    const STORAGE_KEY = 'munkaido_app_v1';
+
+    let state = {
+      settings: {
+        start: '05:00',
+        end: '13:20',
+        breakMin: 20,
+        wage: 2000,
+        sickPayPct: 60,
+        serviceCharge: 0,
+        holidayMultiplier: 2.0
+      },
+      days: {},
+      photos: {},
+      photoHistory: {}
+    };
+
+    const PRELOADED = {
+      '2026-11-23': { type: 'work', start: '05:00', end: '13:20', breakMin: 20, colleagues: ['Nathaniel O. Batula'], note: '' },
+      '2026-11-24': { type: 'work', start: '05:00', end: '13:20', breakMin: 20, colleagues: ['Czuczai Edina'], note: '' },
+      '2026-11-25': { type: 'work', start: '05:00', end: '13:20', breakMin: 20, colleagues: ['Czuczai Edina'], note: '' },
+      '2026-11-26': { type: 'off', colleagues: ['Czuczai Edina', 'Nathaniel O. Batula'], note: '' },
+      '2026-11-27': { type: 'work', start: '05:00', end: '13:20', breakMin: 20, colleagues: ['Nathaniel O. Batula'], note: '' },
+      '2026-11-28': { type: 'off', colleagues: ['Czuczai Edina', 'Nathaniel O. Batula'], note: '' },
+      '2026-11-29': { type: 'work', start: '05:00', end: '13:20', breakMin: 20, colleagues: ['Czuczai Edina', 'Nathaniel O. Batula'], note: '' }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = Object.assign(state, parsed);
+          state.settings = Object.assign({ start: '05:00', end: '13:20', breakMin: 20, wage: 2000, sickPayPct: 60, serviceCharge: 0, holidayMultiplier: 2.0 }, parsed.settings || {});
+          state.days = parsed.days || {};
+          state.photos = parsed.photos || {};
+          state.photoHistory = parsed.photoHistory || {};
+        } else {
+          state.days = Object.assign({}, PRELOADED);
+          saveState();
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function fmtISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getMonday(d) {
+      const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const day = date.getDay();
+      const diff = (day === 0 ? -6 : 1 - day);
+      date.setDate(date.getDate() + diff);
+      return date;
+    }
+
+    function getEasterSunday(year) {
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31);
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(year, month - 1, day);
+    }
+
+    function getHolidayName(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const md = `${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const fixed = {
+        '01-01': 'Újév',
+        '03-15': 'Nemzeti ünnep',
+        '05-01': 'A munka ünnepe',
+        '08-20': 'Államalapítás ünnepe',
+        '10-23': '1956-os ünnep',
+        '11-01': 'Mindenszentek',
+        '12-24': 'Szenteste (ünnep)',
+        '12-25': 'Karácsony',
+        '12-26': 'Karácsony'
+      };
+      if (fixed[md]) return fixed[md];
+
+      const easter = getEasterSunday(y);
+      const goodFriday = new Date(easter); goodFriday.setDate(easter.getDate() - 2);
+      const easterMonday = new Date(easter); easterMonday.setDate(easter.getDate() + 1);
+      const whitMonday = new Date(easter); whitMonday.setDate(easter.getDate() + 50);
+
+      if (fmtISO(goodFriday) === iso) return 'Nagypéntek';
+      if (fmtISO(easterMonday) === iso) return 'Húsvéthétfő';
+      if (fmtISO(whitMonday) === iso) return 'Pünkösdhétfő';
+      return null;
+    }
+
+    function isHoliday(iso) {
+      return Boolean(getHolidayName(iso));
+    }
+
+    function isWeekend(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const dow = new Date(y, m - 1, d).getDay();
+      return dow === 0 || dow === 6;
+    }
+
+    function getDayData(iso) {
+      if (state.days[iso]) return state.days[iso];
+      return {
+        type: 'work',
+        start: state.settings.start,
+        end: state.settings.end,
+        breakMin: state.settings.breakMin,
+        colleagues: [],
+        note: ''
+      };
+    }
+
+    function calcHours(dayObj) {
+      if (!dayObj || dayObj.type !== 'work') return 0;
+      const [sh, sm] = (dayObj.start || state.settings.start).split(':').map(Number);
+      const [eh, em] = (dayObj.end || state.settings.end).split(':').map(Number);
+      let mins = (eh * 60 + em) - (sh * 60 + sm) - (Number(dayObj.breakMin) || 0);
+      return Math.max(0, mins / 60);
+    }
+
+    function typeLabel(t, iso) {
+      if (t === 'work') return isWeekend(iso) ? 'Hétvége' : 'Munkanap';
+      if (t === 'off') return 'Off';
+      if (t === 'hol') return 'HOL';
+      if (t === 'req') return 'REQ Off';
+      if (t === 'sick_leave') return 'Betegszabi';
+      if (t === 'sick_pay') return 'Táppénz';
+      return t;
+    }
+
+    function badgeClass(t, iso) {
+      if (t === 'work' && isWeekend(iso)) return 't-weekend';
+      return 't-' + t;
+    }
+
+    let currentTab = 'schedule';
+    let scheduleView = 'daily';
+    let selectedDate = new Date(2026, 10, 23);
+    let activeMonth = new Date(2026, 10, 1);
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['schedule', 'calendar', 'summary', 'settings'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+      });
+      if (tab === 'schedule') renderSchedule();
+      if (tab === 'calendar') renderCalendar();
+      if (tab === 'summary') renderSummary();
+      if (tab === 'settings') renderSettings();
+    }
+
+    function goToday() {
+      selectedDate = new Date();
+      activeMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+      if (currentTab === 'schedule') renderSchedule();
+      if (currentTab === 'calendar') renderCalendar();
+      if (currentTab === 'summary') renderSummary();
+    }
+
+    function setScheduleView(v) {
+      scheduleView = v;
+      ['daily', 'list', 'matrix'].forEach(x => {
+        document.getElementById('seg-' + x).classList.toggle('active', x === v);
+      });
+      renderSchedule();
+    }
+
+    function shiftWeek(delta) {
+      selectedDate.setDate(selectedDate.getDate() + delta * 7);
+      renderSchedule();
+    }
+
+    function shiftDay(delta) {
+      selectedDate.setDate(selectedDate.getDate() + delta);
+      renderSchedule();
+    }
+
+    function shiftMonth(delta) {
+      activeMonth.setMonth(activeMonth.getMonth() + delta);
+      if (currentTab === 'calendar') renderCalendar();
+      if (currentTab === 'summary') renderSummary();
+    }
+
+    function renderSchedule() {
+      const mon = getMonday(selectedDate);
+      const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+      const weekKey = fmtISO(mon);
+      document.getElementById('week-label').textContent =
+        `${fmtISO(mon).slice(5).replace('-', '.')} – ${fmtISO(sun).slice(5).replace('-', '.')}`;
+      document.getElementById('header-sub').textContent =
+        `Takács Dominik • Fix ${state.settings.start}–${state.settings.end}`;
+
+      const cont = document.getElementById('schedule-content');
+      if (scheduleView === 'daily') {
+        const iso = fmtISO(selectedDate);
+        const d = getDayData(iso);
+        const dowName = DAY_NAMES[selectedDate.getDay()];
+        const hrs = calcHours(d);
+        cont.innerHTML = `
+          <div class="card">
+            <div class="row" style="margin-bottom:10px;">
+              <button class="btn btn-sm" onclick="shiftDay(-1)">← Előző</button>
+              <div style="text-align:center;">
+                <div style="font-size:18px; font-weight:800;">${iso}</div>
+                <div style="font-size:12px; color:var(--muted);">${dowName}</div>
+              </div>
+              <button class="btn btn-sm" onclick="shiftDay(1)">Következő →</button>
+            </div>
+            ${getHolidayName(iso) ? `<div class="holiday-banner">🎉 ÜNNEP: ${getHolidayName(iso)} (${state.settings.holidayMultiplier || 2}× szorzó munkánál)</div>` : ''}
+            <div style="text-align:center; margin:14px 0;">
+              <span class="badge ${badgeClass(d.type, iso)}" style="font-size:15px; padding:6px 14px;">
+                ${typeLabel(d.type, iso)}${d.type === 'work' ? ` • ${d.start}–${d.end} (${hrs.toFixed(1)} óra)` : ''}
+              </span>
+            </div>
+            ${d.type === 'req' && d.requestedAt ? `<div style="font-size:12px; color:#f9a8d4; margin-bottom:8px; text-align:center;">Kérve: ${d.requestedAt} ${d.reqNote ? '• ' + d.reqNote : ''}</div>` : ''}
+            <div style="font-size:13px; margin:8px 0;">
+              <span style="color:var(--muted);">Kollégák:</span>
+              <b>${(d.colleagues && d.colleagues.length) ? d.colleagues.join(', ') : '–'}</b>
+            </div>
+            ${d.note ? `<div style="font-size:13px; background:var(--card-2); padding:8px; border-radius:10px; margin-top:8px;">📝 ${d.note}</div>` : ''}
+            <button class="btn btn-primary" style="width:100%; margin-top:12px;" onclick="openModal('${iso}')">Szerkesztés</button>
+          </div>
+        `;
+      } else if (scheduleView === 'list') {
+        let html = '';
+        for (let i = 0; i < 7; i++) {
+          const cur = new Date(mon); cur.setDate(mon.getDate() + i);
+          const iso = fmtISO(cur);
+          const d = getDayData(iso);
+          const hrs = calcHours(d);
+          html += `
+            <div class="card" style="cursor:pointer;" onclick="openModal('${iso}')">
+              <div class="row">
+                <div>
+                  <strong>${DAY_NAMES[cur.getDay()]}</strong>
+                  <span style="font-size:12px; color:var(--muted); margin-left:6px;">${iso.slice(5)}</span>
+                </div>
+                <div class="row" style="gap:4px;">
+                  ${getHolidayName(iso) ? '<span class="badge" style="background:var(--holiday);color:#fff;">ÜNNEP</span>' : ''}
+                  <span class="badge ${badgeClass(d.type, iso)}">${typeLabel(d.type, iso)}</span>
+                </div>
+              </div>
+              <div style="font-size:12px; color:var(--muted); margin-top:6px;">
+                ${d.type === 'work' ? `${d.start}–${d.end} (${hrs.toFixed(1)} ó)` : ''}
+                ${(d.colleagues && d.colleagues.length) ? ` • ${d.colleagues.join(', ')}` : ''}
+                ${d.note ? ` • 📝 ${d.note}` : ''}
+              </div>
+            </div>
+          `;
+        }
+        cont.innerHTML = html;
+      } else {
+        let head = '<tr><th class="name-col">Név</th>';
+        const weekIsos = [];
+        for (let i = 0; i < 7; i++) {
+          const cur = new Date(mon); cur.setDate(mon.getDate() + i);
+          const iso = fmtISO(cur);
+          weekIsos.push(iso);
+          head += `<th>${DAY_SHORT[i]}<br><span style="font-weight:400; color:var(--muted);">${iso.slice(8)}</span></th>`;
+        }
+        head += '</tr>';
+
+        let body = '';
+        ALL_NAMES.forEach(name => {
+          const isMe = name === 'Takács Dominik';
+          body += `<tr class="${isMe ? 'me-row' : ''}"><td class="name-col">${name}${isMe ? ' ★' : ''}</td>`;
+          weekIsos.forEach(iso => {
+            const d = getDayData(iso);
+            if (isMe) {
+              const cls = badgeClass(d.type, iso);
+              const txt = d.type === 'work' ? `${d.start.slice(0,5)}-${d.end.slice(0,5)}` : typeLabel(d.type, iso);
+              body += `<td class="cell-btn ${cls}" onclick="openModal('${iso}')">${txt}</td>`;
+            } else {
+              const working = (d.colleagues || []).includes(name);
+              body += `<td class="cell-btn" style="background:${working ? '#1e3a8a' : '#0f172a'}; color:${working ? '#bfdbfe' : '#475569'};" onclick="openModal('${iso}')">${working ? '✓' : '–'}</td>`;
+            }
+          });
+          body += '</tr>';
+        });
+        cont.innerHTML = `<div class="matrix-wrap"><table class="matrix">${head}${body}</table></div>`;
+      }
+
+      const area = document.getElementById('photo-preview-area');
+      const meta = document.getElementById('photo-meta');
+      const histArea = document.getElementById('photo-history-area');
+      const currentPhoto = state.photos[weekKey];
+      const history = state.photoHistory[weekKey] || [];
+
+      if (currentPhoto) {
+        const src = typeof currentPhoto === 'string' ? currentPhoto : currentPhoto.data;
+        const updatedAt = typeof currentPhoto === 'object' && currentPhoto.updatedAt ? currentPhoto.updatedAt : '';
+        const fileName = typeof currentPhoto === 'object' && currentPhoto.name ? currentPhoto.name : '';
+        meta.textContent = updatedAt ? `Aktív (módosítva: ${updatedAt}${fileName ? ' • ' + fileName : ''})` : 'Aktív heti fotó';
+        area.innerHTML = `<img class="preview" src="${src}" alt="Beosztás fotó" />`;
+      } else {
+        meta.textContent = '';
+        area.textContent = 'Nincs feltöltött fotó erre a hétre.';
+      }
+
+      if (history.length) {
+        histArea.innerHTML = `
+          <details style="font-size:12px; color:var(--muted);">
+            <summary style="cursor:pointer;">Korábbi verziók (${history.length})</summary>
+            <div style="margin-top:6px; display:flex; flex-direction:column; gap:6px;">
+              ${history.map((item, idx) => `
+                <div class="row" style="background:var(--card-2); padding:6px 8px; border-radius:8px;">
+                  <span>${item.updatedAt || 'Korábbi fotó'}${item.name ? ' • ' + item.name : ''}</span>
+                  <button class="btn btn-sm" onclick="restorePhotoVersion('${weekKey}', ${idx})">Visszaállítás</button>
+                </div>
+              `).join('')}
+            </div>
+          </details>
+        `;
+      } else {
+        histArea.innerHTML = '';
+      }
+    }
+
+    function restorePhotoVersion(weekKey, idx) {
+      const history = state.photoHistory[weekKey] || [];
+      const target = history[idx];
+      if (!target) return;
+      const current = state.photos[weekKey];
+      if (current) {
+        const curObj = typeof current === 'string'
+          ? { data: current, updatedAt: 'Korábbi', name: '' }
+          : current;
+        history[idx] = curObj;
+      } else {
+        history.splice(idx, 1);
+      }
+      state.photos[weekKey] = {
+        data: target.data,
+        updatedAt: new Date().toLocaleString('hu-HU'),
+        name: target.name || ''
+      };
+      state.photoHistory[weekKey] = history;
+      saveState();
+      renderSchedule();
+    }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const weekKey = fmtISO(getMonday(selectedDate));
+        const nowStr = new Date().toLocaleString('hu-HU');
+        const prev = state.photos[weekKey];
+        if (prev) {
+          const hist = state.photoHistory[weekKey] || [];
+          const prevObj = typeof prev === 'string'
+            ? { data: prev, updatedAt: 'Korábbi verzió', name: '' }
+            : prev;
+          hist.unshift(prevObj);
+          state.photoHistory[weekKey] = hist.slice(0, 5);
+        }
+        state.photos[weekKey] = {
+          data: reader.result,
+          updatedAt: nowStr,
+          name: file.name || ''
+        };
+        saveState();
+        e.target.value = '';
+        renderSchedule();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderCalendar() {
+      const y = activeMonth.getFullYear(), m = activeMonth.getMonth();
+      document.getElementById('cal-month-label').textContent = `${y}. ${String(m + 1).padStart(2, '0')}.`;
+      const grid = document.getElementById('cal-grid');
+      let html = DAY_SHORT.map(s => `<div class="cal-head">${s}</div>`).join('');
+      const first = new Date(y, m, 1);
+      const startOffset = (first.getDay() === 0 ? 6 : first.getDay() - 1);
+      for (let i = 0; i < startOffset; i++) html += `<div class="cal-day empty"></div>`;
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = fmtISO(new Date(y, m, day));
+        const d = getDayData(iso);
+        const holName = getHolidayName(iso);
+        const cls = holName ? 'is-holiday' : badgeClass(d.type, iso);
+        const bgStyle = holName ? 'background:var(--holiday);color:#fff;' : '';
+        html += `<div class="cal-day ${cls}" style="${bgStyle}" onclick="openModal('${iso}')">
+          <div class="row" style="justify-content:space-between;align-items:flex-start;">
+            <span>${day}</span>
+            ${d.type !== 'work' ? `<span style="font-size:8px;opacity:0.9;">${typeLabel(d.type, iso).slice(0,3)}</span>` : ''}
+          </div>
+          ${holName ? '<div class="holiday-tag">ÜNNEP</div>' : (d.note ? '<div class="dot"></div>' : '')}
+        </div>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function renderSummary() {
+      const y = activeMonth.getFullYear(), m = activeMonth.getMonth();
+      const prefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
+      document.getElementById('sum-month-label').textContent = `${y}. ${String(m + 1).padStart(2, '0')}.`;
+      document.getElementById('service-charge').value = state.settings.serviceCharge || 0;
+
+      let workHours = 0, holidayWorkHours = 0, workDays = 0, holDays = 0, sickLeaveDays = 0, sickPayDays = 0;
+      const colCount = {};
+      COLLEAGUES.forEach(c => colCount[c] = 0);
+
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${prefix}${String(day).padStart(2, '0')}`;
+        if (!state.days[iso]) continue;
+        const d = state.days[iso];
+        if (d.type === 'work') {
+          workDays++;
+          const h = calcHours(d);
+          workHours += h;
+          if (isHoliday(iso)) holidayWorkHours += h;
+          (d.colleagues || []).forEach(c => { if (colCount[c] !== undefined) colCount[c]++; });
+        } else if (d.type === 'hol') holDays++;
+        else if (d.type === 'sick_leave') sickLeaveDays++;
+        else if (d.type === 'sick_pay') sickPayDays++;
+      }
+
+      const baseShiftHours = calcHours({ type: 'work', start: state.settings.start, end: state.settings.end, breakMin: state.settings.breakMin });
+      const holMult = Number(state.settings.holidayMultiplier) || 2.0;
+      const normalWorkHours = Math.max(0, workHours - holidayWorkHours);
+      const estPay = Math.round(
+        (normalWorkHours * state.settings.wage) +
+        (holidayWorkHours * state.settings.wage * holMult) +
+        (holDays * baseShiftHours * state.settings.wage) +
+        (sickLeaveDays * baseShiftHours * state.settings.wage * 0.7) +
+        (sickPayDays * baseShiftHours * state.settings.wage * (state.settings.sickPayPct / 100)) +
+        (Number(state.settings.serviceCharge) || 0)
+      );
+
+      document.getElementById('sum-stats').innerHTML = `
+        <div class="row"><span>Ledolgozott órák:</span><strong>${workHours.toFixed(1)} óra (${workDays} nap)</strong></div>
+        <div class="row" style="margin-top:6px;"><span>Ünnepnapi munka (${holMult}×):</span><strong style="color:#fda4af;">${holidayWorkHours.toFixed(1)} óra</strong></div>
+        <div class="row" style="margin-top:6px;"><span>HOL (100%):</span><strong>${holDays} nap</strong></div>
+        <div class="row" style="margin-top:6px;"><span>Betegszabi (70%):</span><strong>${sickLeaveDays} nap</strong></div>
+        <div class="row" style="margin-top:6px;"><span>Táppénz (${state.settings.sickPayPct}%):</span><strong>${sickPayDays} nap</strong></div>
+        <div class="row" style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+          <span>Becsült havi bér + szervizdíj:</span>
+          <strong style="color:var(--work); font-size:17px;">${estPay.toLocaleString('hu-HU')} Ft</strong>
+        </div>
+      `;
+
+      const ps = parseFloat(document.getElementById('payslip-hours').value);
+      const diffEl = document.getElementById('payslip-diff');
+      if (!isNaN(ps)) {
+        const diff = workHours - ps;
+        diffEl.style.color = Math.abs(diff) < 0.05 ? 'var(--work)' : (diff > 0 ? 'var(--weekend)' : 'var(--sick-pay)');
+        diffEl.textContent = Math.abs(diff) < 0.05
+          ? '✓ Pontosan egyezik a bérpapírral!'
+          : `Eltérés: ${diff > 0 ? '+' : ''}${diff.toFixed(2)} óra`;
+      } else {
+        diffEl.textContent = '';
+      }
+
+      let yearlySick = 0;
+      const yearPrefix = `${y}-`;
+      Object.keys(state.days).forEach(k => {
+        if (k.startsWith(yearPrefix) && state.days[k].type === 'sick_leave') yearlySick++;
+      });
+      document.getElementById('sick-leave-counter').textContent = `${yearlySick} / 15 munkanap felhasználva ${y}-ben`;
+      document.getElementById('sick-leave-bar').style.width = `${Math.min(100, (yearlySick / 15) * 100)}%`;
+
+      document.getElementById('colleague-summary').innerHTML =
+        COLLEAGUES.map(c => `<div class="row" style="margin-top:4px;"><span>${c}</span><strong>${colCount[c]} nap</strong></div>`).join('');
+
+      const reqs = Object.keys(state.days).filter(k => state.days[k].type === 'req').sort();
+      document.getElementById('req-list').innerHTML = reqs.length
+        ? reqs.map(k => `<div class="row" style="margin-top:6px; cursor:pointer;" onclick="openModal('${k}')">
+            <span><b>${k}</b> ${state.days[k].reqNote ? '• ' + state.days[k].reqNote : ''}</span>
+            <span style="color:#f9a8d4; font-size:11px;">${state.days[k].requestedAt || ''}</span>
+          </div>`).join('')
+        : '<span style="color:var(--muted);">Nincs még rögzített REQ Off nap.</span>';
+    }
+
+    function saveSettingsFromSummary() {
+      state.settings.serviceCharge = Number(document.getElementById('service-charge').value) || 0;
+      saveState();
+      renderSummary();
+    }
+
+    function renderSettings() {
+      document.getElementById('set-start').value = state.settings.start;
+      document.getElementById('set-end').value = state.settings.end;
+      document.getElementById('set-break').value = state.settings.breakMin;
+      document.getElementById('set-wage').value = state.settings.wage;
+      document.getElementById('set-sickpay').value = state.settings.sickPayPct;
+      document.getElementById('set-holmult').value = state.settings.holidayMultiplier || 2.0;
+    }
+
+    function saveSettings() {
+      state.settings.start = document.getElementById('set-start').value || '05:00';
+      state.settings.end = document.getElementById('set-end').value || '13:20';
+      state.settings.breakMin = Number(document.getElementById('set-break').value) || 0;
+      state.settings.wage = Number(document.getElementById('set-wage').value) || 0;
+      state.settings.sickPayPct = Number(document.getElementById('set-sickpay').value) || 60;
+      state.settings.holidayMultiplier = Number(document.getElementById('set-holmult').value) || 2.0;
+      saveState();
+      alert('Beállítások elmentve!');
+    }
+
+    let editingIso = null;
+    let modalType = 'work';
+    let modalColleagues = [];
+
+    function openModal(iso) {
+      editingIso = iso;
+      const d = getDayData(iso);
+      modalType = d.type || 'work';
+      modalColleagues = [...(d.colleagues || [])];
+
+      document.getElementById('modal-date-title').textContent = iso;
+      const holBanner = document.getElementById('modal-holiday-banner');
+      const holName = getHolidayName(iso);
+      if (holName) {
+        holBanner.textContent = `🎉 Ünnepnap: ${holName} (${state.settings.holidayMultiplier || 2}× szorzó munkánál)`;
+        holBanner.classList.remove('hidden');
+      } else {
+        holBanner.classList.add('hidden');
+      }
+      document.getElementById('modal-start').value = d.start || state.settings.start;
+      document.getElementById('modal-end').value = d.end || state.settings.end;
+      document.getElementById('modal-break').value = d.breakMin !== undefined ? d.breakMin : state.settings.breakMin;
+      document.getElementById('modal-note').value = d.note || '';
+      document.getElementById('modal-req-at').value = d.requestedAt || '';
+      document.getElementById('modal-req-note').value = d.reqNote || '';
+
+      renderColleagueChips();
+      setModalType(modalType);
+      document.getElementById('edit-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('edit-modal').classList.add('hidden');
+    }
+
+    function setModalType(t) {
+      modalType = t;
+      ['work', 'off', 'hol', 'req', 'sick_leave', 'sick_pay'].forEach(x => {
+        document.getElementById('mtype-' + x).classList.toggle('selected', x === t);
+      });
+      document.getElementById('modal-work-fields').classList.toggle('hidden', t !== 'work');
+      const reqBox = document.getElementById('modal-req-fields');
+      reqBox.classList.toggle('hidden', t !== 'req');
+      if (t === 'req' && !document.getElementById('modal-req-at').value) {
+        const now = new Date();
+        document.getElementById('modal-req-at').value =
+          `${fmtISO(now)} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      }
+    }
+
+    function renderColleagueChips() {
+      document.getElementById('modal-colleagues').innerHTML = COLLEAGUES.map(c => {
+        const active = modalColleagues.includes(c);
+        return `<div class="chip ${active ? 'active' : ''}" onclick="toggleColleague('${c}')">${c}</div>`;
+      }).join('');
+    }
+
+    function toggleColleague(c) {
+      if (modalColleagues.includes(c)) modalColleagues = modalColleagues.filter(x => x !== c);
+      else modalColleagues.push(c);
+      renderColleagueChips();
+    }
+
+    function saveModal() {
+      if (!editingIso) return;
+      state.days[editingIso] = {
+        type: modalType,
+        start: document.getElementById('modal-start').value || state.settings.start,
+        end: document.getElementById('modal-end').value || state.settings.end,
+        breakMin: Number(document.getElementById('modal-break').value) || 0,
+        colleagues: [...modalColleagues],
+        note: document.getElementById('modal-note').value.trim(),
+        requestedAt: document.getElementById('modal-req-at').value.trim(),
+        reqNote: document.getElementById('modal-req-note').value.trim()
+      };
+      saveState();
+      closeModal();
+      if (currentTab === 'schedule') renderSchedule();
+      if (currentTab === 'calendar') renderCalendar();
+      if (currentTab === 'summary') renderSummary();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `munkaido-mentes-${fmtISO(new Date())}.json`;
+      a.click();
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = JSON.parse(reader.result);
+          saveState();
+          alert('Sikeres visszatöltés!');
+          renderSchedule();
+        } catch (err) { alert('Hibás JSON fájl.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportCSV() {
+      let csv = 'Dátum,Típus,Kezdés,Végzés,Szünet(p),Kollégák,Jegyzet,REQ időbélyeg\n';
+      Object.keys(state.days).sort().forEach(iso => {
+        const d = state.days[iso];
+        csv += `${iso},${d.type},${d.start || ''},${d.end || ''},${d.breakMin || 0},"${(d.colleagues || []).join('; ')}","${(d.note || '').replace(/"/g, '""')}","${d.requestedAt || ''}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `munkaido-${fmtISO(activeMonth).slice(0,7)}.csv`;
+      a.click();
+    }
+
+    loadState();
+    renderSchedule();
+  </script>
+</body>
+</html>
