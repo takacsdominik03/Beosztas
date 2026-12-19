@@ -201,6 +201,32 @@
       margin-bottom: 10px;
       text-align: center;
     }
+    .notice-banner {
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.55);
+      color: #dbeafe;
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      margin-top: 10px;
+    }
+    .quick-week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-top: 8px;
+    }
+    .quick-week-grid button {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 2px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
 
     .modal-bg {
       position: fixed; inset: 0; z-index: 50;
@@ -290,6 +316,7 @@
             <input id="photo-input" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
           </label>
         </div>
+        <div id="photo-replace-banner" class="notice-banner hidden"></div>
         <div id="photo-preview-area" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
         <div id="photo-history-area" style="margin-top:8px;"></div>
       </div>
@@ -604,8 +631,9 @@
 
     let currentTab = 'schedule';
     let scheduleView = 'daily';
-    let selectedDate = new Date(2026, 10, 23);
-    let activeMonth = new Date(2026, 10, 1);
+    let selectedDate = new Date();
+    let activeMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+    let photoReplacedNoticeWeek = null;
 
     function switchTab(tab) {
       currentTab = tab;
@@ -750,6 +778,23 @@
         cont.innerHTML = `<div class="matrix-wrap"><table class="matrix">${head}${body}</table></div>`;
       }
 
+      const noticeEl = document.getElementById('photo-replace-banner');
+      if (photoReplacedNoticeWeek === weekKey) {
+        let btns = '';
+        for (let i = 0; i < 7; i++) {
+          const cur = new Date(mon); cur.setDate(mon.getDate() + i);
+          const iso = fmtISO(cur);
+          btns += `<button onclick="openModal('${iso}')">${DAY_SHORT[i]}<br>${iso.slice(8)}</button>`;
+        }
+        noticeEl.innerHTML = `
+          <div><b>Fotó lecserélve!</b> A képből automatikus OCR itt nem fut, koppints a módosult napokra a gyors átíráshoz:</div>
+          <div class="quick-week-grid">${btns}</div>
+        `;
+        noticeEl.classList.remove('hidden');
+      } else {
+        noticeEl.classList.add('hidden');
+      }
+
       const area = document.getElementById('photo-preview-area');
       const meta = document.getElementById('photo-meta');
       const histArea = document.getElementById('photo-history-area');
@@ -830,6 +875,7 @@
           updatedAt: nowStr,
           name: file.name || ''
         };
+        photoReplacedNoticeWeek = weekKey;
         saveState();
         e.target.value = '';
         renderSchedule();
