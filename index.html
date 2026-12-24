@@ -118,6 +118,7 @@
     .t-sick_leave { background: var(--sick-leave); color: #fff; }
     .t-sick_pay { background: var(--sick-pay); color: #fff; }
 
+    /* Bottom nav */
     nav.bottom {
       position: fixed;
       bottom: 0; left: 0; right: 0;
@@ -144,6 +145,7 @@
     nav.bottom button .ico { font-size: 19px; }
     nav.bottom button.active { color: #38bdf8; }
 
+    /* Matrix table */
     .matrix-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
     table.matrix { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 560px; }
     table.matrix th, table.matrix td {
@@ -158,6 +160,7 @@
     table.matrix tr.me-row td.name-col { background: #1e3a5f; color: #7dd3fc; }
     table.matrix td.cell-btn { cursor: pointer; font-weight: 700; }
 
+    /* Calendar grid */
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
     .cal-head { text-align: center; font-size: 11px; color: var(--muted); font-weight: 700; padding: 4px 0; }
     .cal-day {
@@ -173,6 +176,21 @@
       border: 1px solid rgba(255,255,255,0.08);
     }
     .cal-day.empty { background: transparent; border: none; cursor: default; }
+    .cal-day.is-unfilled {
+      background: #1e293b;
+      border: 1px dashed #64748b;
+      color: #cbd5e1;
+      opacity: 0.85;
+    }
+    .t-unfilled {
+      background: #334155;
+      color: #cbd5e1;
+      border: 1px dashed #94a3b8;
+    }
+    .progress-hol > div {
+      height: 100%;
+      background: var(--hol);
+    }
     .cal-day .dot { width: 6px; height: 6px; border-radius: 99px; background: #fff; margin: 0 auto; }
     .cal-day.is-holiday {
       outline: 2px solid #fda4af;
@@ -201,33 +219,8 @@
       margin-bottom: 10px;
       text-align: center;
     }
-    .notice-banner {
-      background: rgba(37, 99, 235, 0.16);
-      border: 1px solid rgba(96, 165, 250, 0.55);
-      color: #dbeafe;
-      border-radius: 12px;
-      padding: 10px;
-      font-size: 12px;
-      line-height: 1.4;
-      margin-top: 10px;
-    }
-    .quick-week-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 4px;
-      margin-top: 8px;
-    }
-    .quick-week-grid button {
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 6px 2px;
-      font-size: 10px;
-      font-weight: 700;
-      cursor: pointer;
-    }
 
+    /* Modal */
     .modal-bg {
       position: fixed; inset: 0; z-index: 50;
       background: rgba(2, 6, 23, 0.78);
@@ -290,6 +283,7 @@
   </header>
 
   <main>
+    <!-- BEOSZTÁS TAB -->
     <section id="tab-schedule">
       <div class="row" style="margin-bottom:10px;">
         <button class="btn btn-sm" onclick="shiftWeek(-1)">← Előző hét</button>
@@ -316,12 +310,12 @@
             <input id="photo-input" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
           </label>
         </div>
-        <div id="photo-replace-banner" class="notice-banner hidden"></div>
         <div id="photo-preview-area" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
         <div id="photo-history-area" style="margin-top:8px;"></div>
       </div>
     </section>
 
+    <!-- NAPTÁR TAB -->
     <section id="tab-calendar" class="hidden">
       <div class="card">
         <div class="row" style="margin-bottom:10px;">
@@ -333,6 +327,7 @@
       </div>
     </section>
 
+    <!-- ÖSSZESÍTŐ TAB -->
     <section id="tab-summary" class="hidden">
       <div class="row" style="margin-bottom:10px;">
         <button class="btn btn-sm" onclick="shiftMonth(-1)">←</button>
@@ -349,6 +344,12 @@
         <label>Havi szervizdíj (Ft, változó)</label>
         <input type="number" step="500" id="service-charge" oninput="saveSettingsFromSummary()" placeholder="pl. 45000" />
         <div id="payslip-diff" style="margin-top:10px; font-weight:700; font-size:14px;"></div>
+      </div>
+
+      <div class="card">
+        <strong>Éves szabadságkeret</strong>
+        <div id="vacation-counter" style="font-size:13px; margin-top:6px;"></div>
+        <div class="progress progress-hol"><div id="vacation-bar" style="width:0%"></div></div>
       </div>
 
       <div class="card">
@@ -373,6 +374,7 @@
       </div>
     </section>
 
+    <!-- BEÁLLÍTÁSOK TAB -->
     <section id="tab-settings" class="hidden">
       <div class="card">
         <strong>Alapértelmezett műszak & bér</strong>
@@ -391,6 +393,8 @@
         </select>
         <label>Ünnepnapi munka szorzó (pl. 2 = dupla)</label>
         <input type="number" step="0.5" id="set-holmult" />
+        <label>Éves szabadságkeret (munkanap)</label>
+        <input type="number" min="0" max="60" id="set-vacdays" />
         <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="saveSettings()">Beállítások mentése</button>
       </div>
       <div class="card">
@@ -414,6 +418,7 @@
     <button id="nav-settings" onclick="switchTab('settings')"><span class="ico">⚙️</span>Beállítás</button>
   </nav>
 
+  <!-- EDIT MODAL -->
   <div id="edit-modal" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
     <div class="modal">
       <div class="row">
@@ -486,7 +491,8 @@
         wage: 2000,
         sickPayPct: 60,
         serviceCharge: 0,
-        holidayMultiplier: 2.0
+        holidayMultiplier: 2.0,
+        annualVacationDays: 20
       },
       days: {},
       photos: {},
@@ -509,7 +515,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           state = Object.assign(state, parsed);
-          state.settings = Object.assign({ start: '05:00', end: '13:20', breakMin: 20, wage: 2000, sickPayPct: 60, serviceCharge: 0, holidayMultiplier: 2.0 }, parsed.settings || {});
+          state.settings = Object.assign({ start: '05:00', end: '13:20', breakMin: 20, wage: 2000, sickPayPct: 60, serviceCharge: 0, holidayMultiplier: 2.0, annualVacationDays: 20 }, parsed.settings || {});
           state.days = parsed.days || {};
           state.photos = parsed.photos || {};
           state.photoHistory = parsed.photoHistory || {};
@@ -594,6 +600,10 @@
       return dow === 0 || dow === 6;
     }
 
+    function isDayFilled(iso) {
+      return Boolean(state.days[iso] && state.days[iso].type);
+    }
+
     function getDayData(iso) {
       if (state.days[iso]) return state.days[iso];
       return {
@@ -633,7 +643,6 @@
     let scheduleView = 'daily';
     let selectedDate = new Date();
     let activeMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
-    let photoReplacedNoticeWeek = null;
 
     function switchTab(tab) {
       currentTab = tab;
@@ -724,10 +733,11 @@
         for (let i = 0; i < 7; i++) {
           const cur = new Date(mon); cur.setDate(mon.getDate() + i);
           const iso = fmtISO(cur);
+          const filled = isDayFilled(iso);
           const d = getDayData(iso);
           const hrs = calcHours(d);
           html += `
-            <div class="card" style="cursor:pointer;" onclick="openModal('${iso}')">
+            <div class="card" style="cursor:pointer; ${!filled ? 'border-style:dashed; opacity:0.88;' : ''}" onclick="openModal('${iso}')">
               <div class="row">
                 <div>
                   <strong>${DAY_NAMES[cur.getDay()]}</strong>
@@ -735,11 +745,11 @@
                 </div>
                 <div class="row" style="gap:4px;">
                   ${getHolidayName(iso) ? '<span class="badge" style="background:var(--holiday);color:#fff;">ÜNNEP</span>' : ''}
-                  <span class="badge ${badgeClass(d.type, iso)}">${typeLabel(d.type, iso)}</span>
+                  <span class="badge ${filled ? badgeClass(d.type, iso) : 't-unfilled'}">${filled ? typeLabel(d.type, iso) : 'Nincs kitöltve'}</span>
                 </div>
               </div>
               <div style="font-size:12px; color:var(--muted); margin-top:6px;">
-                ${d.type === 'work' ? `${d.start}–${d.end} (${hrs.toFixed(1)} ó)` : ''}
+                ${filled && d.type === 'work' ? `${d.start}–${d.end} (${hrs.toFixed(1)} ó)` : (!filled ? 'Koppints a kitöltéshez' : '')}
                 ${(d.colleagues && d.colleagues.length) ? ` • ${d.colleagues.join(', ')}` : ''}
                 ${d.note ? ` • 📝 ${d.note}` : ''}
               </div>
@@ -765,8 +775,9 @@
           weekIsos.forEach(iso => {
             const d = getDayData(iso);
             if (isMe) {
-              const cls = badgeClass(d.type, iso);
-              const txt = d.type === 'work' ? `${d.start.slice(0,5)}-${d.end.slice(0,5)}` : typeLabel(d.type, iso);
+              const filled = isDayFilled(iso);
+              const cls = filled ? badgeClass(d.type, iso) : 't-unfilled';
+              const txt = !filled ? 'Üres' : (d.type === 'work' ? `${d.start.slice(0,5)}-${d.end.slice(0,5)}` : typeLabel(d.type, iso));
               body += `<td class="cell-btn ${cls}" onclick="openModal('${iso}')">${txt}</td>`;
             } else {
               const working = (d.colleagues || []).includes(name);
@@ -776,23 +787,6 @@
           body += '</tr>';
         });
         cont.innerHTML = `<div class="matrix-wrap"><table class="matrix">${head}${body}</table></div>`;
-      }
-
-      const noticeEl = document.getElementById('photo-replace-banner');
-      if (photoReplacedNoticeWeek === weekKey) {
-        let btns = '';
-        for (let i = 0; i < 7; i++) {
-          const cur = new Date(mon); cur.setDate(mon.getDate() + i);
-          const iso = fmtISO(cur);
-          btns += `<button onclick="openModal('${iso}')">${DAY_SHORT[i]}<br>${iso.slice(8)}</button>`;
-        }
-        noticeEl.innerHTML = `
-          <div><b>Fotó lecserélve!</b> A képből automatikus OCR itt nem fut, koppints a módosult napokra a gyors átíráshoz:</div>
-          <div class="quick-week-grid">${btns}</div>
-        `;
-        noticeEl.classList.remove('hidden');
-      } else {
-        noticeEl.classList.add('hidden');
       }
 
       const area = document.getElementById('photo-preview-area');
@@ -875,7 +869,6 @@
           updatedAt: nowStr,
           name: file.name || ''
         };
-        photoReplacedNoticeWeek = weekKey;
         saveState();
         e.target.value = '';
         renderSchedule();
@@ -894,14 +887,24 @@
       const daysInMonth = new Date(y, m + 1, 0).getDate();
       for (let day = 1; day <= daysInMonth; day++) {
         const iso = fmtISO(new Date(y, m, day));
+        const filled = isDayFilled(iso);
         const d = getDayData(iso);
         const holName = getHolidayName(iso);
-        const cls = holName ? 'is-holiday' : badgeClass(d.type, iso);
-        const bgStyle = holName ? 'background:var(--holiday);color:#fff;' : '';
+        let cls = 'is-unfilled';
+        let bgStyle = '';
+        let topRight = '<span style="font-size:8px;color:#94a3b8;">üres</span>';
+        if (holName) {
+          cls = 'is-holiday';
+          bgStyle = 'background:var(--holiday);color:#fff;';
+          topRight = filled && d.type !== 'work' ? `<span style="font-size:8px;opacity:0.9;">${typeLabel(d.type, iso).slice(0,3)}</span>` : '';
+        } else if (filled) {
+          cls = badgeClass(d.type, iso);
+          topRight = d.type !== 'work' ? `<span style="font-size:8px;opacity:0.9;">${typeLabel(d.type, iso).slice(0,3)}</span>` : '';
+        }
         html += `<div class="cal-day ${cls}" style="${bgStyle}" onclick="openModal('${iso}')">
           <div class="row" style="justify-content:space-between;align-items:flex-start;">
             <span>${day}</span>
-            ${d.type !== 'work' ? `<span style="font-size:8px;opacity:0.9;">${typeLabel(d.type, iso).slice(0,3)}</span>` : ''}
+            ${topRight}
           </div>
           ${holName ? '<div class="holiday-tag">ÜNNEP</div>' : (d.note ? '<div class="dot"></div>' : '')}
         </div>`;
@@ -915,17 +918,21 @@
       document.getElementById('sum-month-label').textContent = `${y}. ${String(m + 1).padStart(2, '0')}.`;
       document.getElementById('service-charge').value = state.settings.serviceCharge || 0;
 
-      let workHours = 0, holidayWorkHours = 0, workDays = 0, holDays = 0, sickLeaveDays = 0, sickPayDays = 0;
+      let workHours = 0, holidayWorkHours = 0, workDays = 0, weekendWorkDays = 0, unfilledDays = 0, holDays = 0, sickLeaveDays = 0, sickPayDays = 0;
       const colCount = {};
       COLLEAGUES.forEach(c => colCount[c] = 0);
 
       const daysInMonth = new Date(y, m + 1, 0).getDate();
       for (let day = 1; day <= daysInMonth; day++) {
         const iso = `${prefix}${String(day).padStart(2, '0')}`;
-        if (!state.days[iso]) continue;
+        if (!isDayFilled(iso)) {
+          unfilledDays++;
+          continue;
+        }
         const d = state.days[iso];
         if (d.type === 'work') {
           workDays++;
+          if (isWeekend(iso)) weekendWorkDays++;
           const h = calcHours(d);
           workHours += h;
           if (isHoliday(iso)) holidayWorkHours += h;
@@ -949,8 +956,10 @@
 
       document.getElementById('sum-stats').innerHTML = `
         <div class="row"><span>Ledolgozott órák:</span><strong>${workHours.toFixed(1)} óra (${workDays} nap)</strong></div>
+        <div class="row" style="margin-top:6px;"><span>Hétvégén ledolgozott napok:</span><strong style="color:var(--weekend);">${weekendWorkDays} nap</strong></div>
         <div class="row" style="margin-top:6px;"><span>Ünnepnapi munka (${holMult}×):</span><strong style="color:#fda4af;">${holidayWorkHours.toFixed(1)} óra</strong></div>
         <div class="row" style="margin-top:6px;"><span>HOL (100%):</span><strong>${holDays} nap</strong></div>
+        <div class="row" style="margin-top:6px;"><span>Nincs kitöltve a hónapban:</span><strong style="color:#cbd5e1;">${unfilledDays} nap</strong></div>
         <div class="row" style="margin-top:6px;"><span>Betegszabi (70%):</span><strong>${sickLeaveDays} nap</strong></div>
         <div class="row" style="margin-top:6px;"><span>Táppénz (${state.settings.sickPayPct}%):</span><strong>${sickPayDays} nap</strong></div>
         <div class="row" style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
@@ -971,11 +980,19 @@
         diffEl.textContent = '';
       }
 
-      let yearlySick = 0;
+      let yearlySick = 0, yearlyHol = 0;
       const yearPrefix = `${y}-`;
       Object.keys(state.days).forEach(k => {
-        if (k.startsWith(yearPrefix) && state.days[k].type === 'sick_leave') yearlySick++;
+        if (!k.startsWith(yearPrefix)) return;
+        if (state.days[k].type === 'sick_leave') yearlySick++;
+        if (state.days[k].type === 'hol') yearlyHol++;
       });
+      const vacQuota = Number(state.settings.annualVacationDays) || 0;
+      const vacRemaining = Math.max(0, vacQuota - yearlyHol);
+      document.getElementById('vacation-counter').textContent =
+        `${vacRemaining} nap maradt (${yearlyHol} / ${vacQuota} nap felhasználva ${y}-ben)`;
+      document.getElementById('vacation-bar').style.width =
+        vacQuota > 0 ? `${Math.min(100, (yearlyHol / vacQuota) * 100)}%` : '0%';
       document.getElementById('sick-leave-counter').textContent = `${yearlySick} / 15 munkanap felhasználva ${y}-ben`;
       document.getElementById('sick-leave-bar').style.width = `${Math.min(100, (yearlySick / 15) * 100)}%`;
 
@@ -1004,6 +1021,7 @@
       document.getElementById('set-wage').value = state.settings.wage;
       document.getElementById('set-sickpay').value = state.settings.sickPayPct;
       document.getElementById('set-holmult').value = state.settings.holidayMultiplier || 2.0;
+      document.getElementById('set-vacdays').value = state.settings.annualVacationDays ?? 20;
     }
 
     function saveSettings() {
@@ -1013,10 +1031,12 @@
       state.settings.wage = Number(document.getElementById('set-wage').value) || 0;
       state.settings.sickPayPct = Number(document.getElementById('set-sickpay').value) || 60;
       state.settings.holidayMultiplier = Number(document.getElementById('set-holmult').value) || 2.0;
+      state.settings.annualVacationDays = Math.max(0, Number(document.getElementById('set-vacdays').value) || 0);
       saveState();
       alert('Beállítások elmentve!');
     }
 
+    // MODAL
     let editingIso = null;
     let modalType = 'work';
     let modalColleagues = [];
